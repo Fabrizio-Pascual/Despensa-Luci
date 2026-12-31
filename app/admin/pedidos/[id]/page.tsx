@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { OrderChat } from '@/components/order-chat'
+import { notifyUser, ORDER_STATUS_NOTIF } from '@/lib/notify'
 import { OrderEditor } from '@/components/order-editor'
 
 const statusConfig = {
@@ -110,19 +111,9 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
     } else {
       const label = statusConfig[newStatus as keyof typeof statusConfig]?.label
       toast.success(`Pedido actualizado: ${label}`)
-      if (newStatus === 'ready' && order.profile?.id) {
-        try {
-          await fetch('/api/push/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userId: order.profile.id,
-              title: '🛒 Tu pedido está listo',
-              body: `Pedido #${order.id.slice(0, 8)} — Podés venir a retirarlo`,
-              url: `/dashboard/pedidos/${order.id}`
-            })
-          })
-        } catch {}
+      const notif = ORDER_STATUS_NOTIF[newStatus]
+      if (notif && order.profile?.id) {
+        notifyUser({ userId: order.profile.id, title: notif.title, body: notif.body(order.id), url: `/dashboard/pedidos/${order.id}` })
       }
     }
     setUpdating(false)
@@ -171,7 +162,13 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
       .update({ status: 'cancelled', updated_at: new Date().toISOString() })
       .eq('id', order.id)
     if (error) toast.error('Error al cancelar')
-    else toast.success('Pedido cancelado')
+    else {
+      toast.success('Pedido cancelado')
+      if (order.profile?.id) {
+        const notif = ORDER_STATUS_NOTIF.cancelled
+        notifyUser({ userId: order.profile.id, title: notif.title, body: notif.body(order.id), url: `/dashboard/pedidos/${order.id}` })
+      }
+    }
     setUpdating(false)
   }
 
