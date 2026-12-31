@@ -6,6 +6,8 @@ import { ProductCard } from '@/components/product-card'
 import { ProductBuyBox } from '@/components/product-buy-box'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { createClient } from '@/lib/supabase/server'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
+import type { Product } from '@/lib/types'
 
 export const revalidate = 60
 
@@ -25,12 +27,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params
   const supabase = await createClient()
 
-  const { data: product } = await supabase
-    .from('products')
-    .select('*, category:categories!inner(name, slug, is_visible)')
-    .eq('category.is_visible', true)
-    .eq('id', id)
-    .single()
+  const { data: product } = await withVisibleFallback((visible) => {
+    const q = visible
+      ? supabase
+          .from('products')
+          .select('*, category:categories!inner(name, slug, is_visible)')
+          .eq('category.is_visible', true)
+      : supabase.from('products').select('*, category:categories(name, slug)')
+    return q.eq('id', id).maybeSingle()
+  })
 
   if (!product) notFound()
 
@@ -41,14 +46,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
     .eq('is_active', true)
     .order('display_order')
 
-  const { data: related } = await supabase
-    .from('products')
-    .select('*, category:categories!inner(name, slug, is_visible)')
-    .eq('category.is_visible', true)
-    .eq('category_id', product.category_id)
-    .eq('is_active', true)
-    .neq('id', id)
-    .limit(4)
+  const { data: related } = await withVisibleFallback((visible) => {
+    const q = visible
+      ? supabase
+          .from('products')
+          .select('*, category:categories!inner(name, slug, is_visible)')
+          .eq('category.is_visible', true)
+      : supabase.from('products').select('*, category:categories(name, slug)')
+    return q.eq('category_id', product.category_id).eq('is_active', true).neq('id', id).limit(4)
+  })
 
   return (
     <div className="pb-16">
@@ -88,7 +94,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {related.map((p) => <ProductCard key={p.id} product={p as any} />)}
+              {related.map((p: Product) => <ProductCard key={p.id} product={p as any} />)}
             </div>
           </div>
         )}

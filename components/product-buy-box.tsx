@@ -40,6 +40,8 @@ export function ProductBuyBox({ product, variants }: { product: Product; variant
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(hasVariants ? variants[0] : null)
   const [qty, setQty] = useState(1)
   const [isAdding, setIsAdding] = useState(false)
+  const [lupa, setLupa] = useState<{ x: number; y: number; px: number; py: number } | null>(null)
+  const [cargada, setCargada] = useState(false)
 
   const effectivePrice = product.price + (selectedVariant?.price_modifier || 0)
   const effectiveStock = hasVariants ? (selectedVariant?.stock || 0) : product.stock
@@ -60,14 +62,26 @@ export function ProductBuyBox({ product, variants }: { product: Product; variant
   return (
     <>
       {/* Imagen principal — reacciona al sabor elegido */}
-      <div className="relative aspect-square rounded-[24px] overflow-hidden bg-card border border-border/40">
+      <div
+        data-vt-img={product.id}
+        className="relative aspect-square rounded-[24px] overflow-hidden bg-card border border-border/40 md:cursor-zoom-in"
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse' || !displayImageUrl) return
+          const r = e.currentTarget.getBoundingClientRect()
+          const x = e.clientX - r.left
+          const y = e.clientY - r.top
+          setLupa({ x, y, px: (x / r.width) * 100, py: (y / r.height) * 100 })
+        }}
+        onPointerLeave={() => setLupa(null)}
+      >
         {displayImageUrl ? (
           <Image
             key={displayImageUrl}
             src={displayImageUrl}
             alt={hasVariants && selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name}
             fill
-            className="object-contain p-8 premium-transition"
+            className={`object-contain p-8 premium-transition blur-up ${cargada ? 'loaded' : ''}`}
+            onLoad={() => setCargada(true)}
             sizes="(max-width: 768px) 90vw, 500px"
             priority
           />
@@ -75,6 +89,14 @@ export function ProductBuyBox({ product, variants }: { product: Product; variant
           <div className="h-full w-full flex items-center justify-center">
             <Package className="h-20 w-20 text-muted-foreground/40" />
           </div>
+        )}
+        {/* Lupa: agranda la zona donde está el mouse (solo en la compu) */}
+        {lupa && displayImageUrl && (
+          <div
+            aria-hidden="true"
+            className="loupe fade-in-fast"
+            style={{ left: lupa.x, top: lupa.y, backgroundImage: `url(${displayImageUrl})`, backgroundPosition: `${lupa.px}% ${lupa.py}%` }}
+          />
         )}
       </div>
 

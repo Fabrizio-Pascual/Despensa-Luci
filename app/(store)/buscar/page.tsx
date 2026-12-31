@@ -10,6 +10,7 @@ import { ProductCard } from '@/components/product-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { createClient } from '@/lib/supabase/client'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 import type { Product } from '@/lib/types'
 
 type SortOption = 'newest' | 'popular' | 'price-asc' | 'price-desc' | 'rating'
@@ -39,28 +40,32 @@ export default function SearchPage() {
   const performSearch = async () => {
     setLoading(true)
     try {
-      let queryBuilder = supabase
-        .from('products')
-        .select('*, category:categories!inner(name, slug, is_visible)')
-        .eq('is_active', true)
-        .eq('category.is_visible', true)
+      // Quitamos caracteres que rompen la sintaxis del filtro .or()
+      const safe = query ? query.replace(/[%,()*\\]/g, ' ').trim() : ''
 
-      // Filtrar por query
-      if (query) {
-        // Quitamos caracteres que rompen la sintaxis del filtro .or()
-        const safe = query.replace(/[%,()*\\]/g, ' ').trim()
+      const { data, error } = await withVisibleFallback((visible) => {
+        let qb = visible
+          ? supabase
+              .from('products')
+              .select('*, category:categories!inner(name, slug, is_visible)')
+              .eq('category.is_visible', true)
+          : supabase.from('products').select('*, category:categories(name, slug)')
+        qb = qb.eq('is_active', true)
+
+        // Filtrar por texto
         if (safe) {
-          queryBuilder = queryBuilder.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`)
+          qb = qb.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`)
         }
-      }
 
-      // Filtro de stock
-      if (filters.inStock) {
-        queryBuilder = queryBuilder.gt('stock', 0)
-      }
+        // Filtro de stock (solo si el usuario lo tilda)
+        if (filters.inStock) {
+          qb = qb.gt('stock', 0)
+        }
+        return qb
+      })
+      if (error) console.error('Search error:', error.message)
 
-      // Filtro de precio (aproximado, mejor hacer en el cliente)
-      const { data } = await queryBuilder
+      // El precio se filtra acá, en el cliente
 
       // Filtrar y ordenar en cliente
       let filtered: Product[] = (data as Product[]) || []
@@ -86,6 +91,9 @@ export default function SearchPage() {
       setLoading(false)
     }
   }
+
+  const hasActiveFilters = filters.minPrice !== '' || filters.maxPrice !== '' || filters.inStock
+  const clearFilters = () => setFilters({ minPrice: '', maxPrice: '', inStock: false })
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -130,6 +138,15 @@ export default function SearchPage() {
           <p className="text-muted-foreground mb-4">
             {loading ? 'Buscando...' : `${results.length} resultado${results.length !== 1 ? 's' : ''} para "${query}"`}
           </p>
+        )}
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 premium-transition mb-4"
+          >
+            Hay filtros activos · Quitar filtros ✕
+          </button>
         )}
       </section>
 
@@ -265,7 +282,7 @@ export default function SearchPage() {
 
             {/* Grid */}
             {loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="stagger grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="rounded-[24px] border border-border/40 p-4">
                     <Skeleton className="h-48 rounded-2xl mb-4" />
@@ -280,14 +297,19 @@ export default function SearchPage() {
                 <Search className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
                 <h2 className="text-xl font-semibold mb-2">Sin resultados</h2>
                 <p className="text-muted-foreground mb-6">
-                  No encontramos productos que coincidan con tu búsqueda
+                  {hasActiveFilters
+                    ? 'Los filtros de precio o stock pueden estar ocultando productos. Probá quitándolos.'
+                    : 'No encontramos productos que coincidan con tu búsqueda'}
                 </p>
-                <Button asChild variant="outline">
-                  <Link href="/categorias">Ver Todas las Categorías</Link>
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  {hasActiveFilters && <Button onClick={clearFilters}>Quitar filtros</Button>}
+                  <Button asChild variant="outline">
+                    <Link href="/categorias">Ver Todas las Categorías</Link>
+                  </Button>
+                </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="stagger grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {results.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

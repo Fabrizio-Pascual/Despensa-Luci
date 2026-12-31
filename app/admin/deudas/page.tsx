@@ -229,7 +229,7 @@ export default function AdminDeudasPage() {
             ) : trustedClients
               .filter(c => (c.full_name || '').toLowerCase().includes(trustedSearch.toLowerCase()) || (c.phone || '').includes(trustedSearch))
               .map(c => (
-                <Badge key={c.id} variant="outline" className="text-blue-600 border-blue-300 py-1.5 px-3">
+                <Badge key={c.id} variant="outline" className="text-primary border-primary/40 py-1.5 px-3">
                   {c.full_name || 'Sin nombre'}{c.phone ? ` · ${c.phone}` : ''}
                 </Badge>
               ))}

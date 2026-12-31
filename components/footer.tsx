@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Store, Mail, Send } from 'lucide-react'
+import { Mail, Send } from 'lucide-react'
+import { BrandMark } from '@/components/brand-mark'
 
 export function Footer() {
   return (
@@ -12,7 +13,7 @@ export function Footer() {
           {/* Logo y descripción */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Store className="h-6 w-6 text-primary" />
+              <BrandMark className="h-6 w-6" />
               <span className="text-headline-sm text-foreground">Despensa Luci</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">

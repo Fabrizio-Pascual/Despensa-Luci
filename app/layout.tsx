@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Playfair_Display, Inter } from 'next/font/google'
+import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeProvider } from '@/components/theme-provider'
 import { AuthProvider } from '@/components/auth-provider'
@@ -8,20 +8,22 @@ import { ServiceWorkerRegister } from '@/components/sw-register'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import { DevNoticeBanner } from '@/components/dev-notice-banner'
 import { RouteLoadingBar } from '@/components/route-loading-bar'
+import { NavTransitions } from '@/components/nav-transitions'
 import { createClient } from '@/lib/supabase/server'
 import { getUserSafe } from '@/lib/supabase/get-user-safe'
 import './globals.css'
 
-const inter = Inter({ 
+const body = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-body',
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 })
 
-const playfair = Playfair_Display({ 
+const head = Bricolage_Grotesque({
   subsets: ['latin'],
-  variable: '--font-playfair',
-  weight: ['700', '800'],
+  variable: '--font-head',
+  weight: ['600', '700', '800'],
   display: 'swap',
 })
 
@@ -72,7 +74,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="es" className={`dark ${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${body.variable} ${head.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -82,8 +84,8 @@ export default async function RootLayout({
       <body className="font-sans antialiased min-h-screen bg-background">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
+          defaultTheme="system"
+          enableSystem
           disableTransitionOnChange
         >
           <AuthProvider
@@ -92,6 +94,7 @@ export default async function RootLayout({
           >
             <FavoritesProvider>
               <RouteLoadingBar />
+          <NavTransitions />
               {children}
               <ServiceWorkerRegister />
               <DevNoticeBanner />

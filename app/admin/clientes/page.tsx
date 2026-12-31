@@ -171,7 +171,7 @@ export default function AdminClientsPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {c.pendingDebt > 0 && <Badge variant="destructive">{formatPrice(c.pendingDebt)}</Badge>}
-                    {c.can_fiar && <Badge variant="outline" className="text-blue-600 border-blue-300">Fiado</Badge>}
+                    {c.can_fiar && <Badge variant="outline" className="text-primary border-primary/40">Fiado</Badge>}
                     {c.is_banned
                       ? <Badge variant="destructive">Baneado</Badge>
                       : <Badge variant="outline" className="text-green-600 border-green-300">Activo</Badge>}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Search, LayoutGrid, ShoppingCart, User, Home, MoreVertical, HelpCircle, LayoutDashboard, Heart, Gift, Sun, Moon } from 'lucide-react'
@@ -21,6 +21,27 @@ export function MobileBottomNav() {
   const { itemCount } = useCart()
   const { theme, setTheme } = useTheme()
   const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const dockRef = useRef<HTMLDivElement>(null)
+
+  // Magnificación tipo dock: cada ítem crece según qué tan cerca está el dedo/mouse
+  function magnificar(x: number | null) {
+    const cont = dockRef.current
+    if (!cont) return
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    Array.from(cont.children).forEach((el) => {
+      const hijo = el as HTMLElement
+      if (x === null) {
+        hijo.style.transition = 'transform .45s cubic-bezier(.34,1.56,.64,1)'
+        hijo.style.transform = ''
+        return
+      }
+      const r = hijo.getBoundingClientRect()
+      const d = Math.abs(x - (r.left + r.width / 2))
+      const s = 1 + 0.4 * Math.exp(-(d * d) / (2 * 52 * 52))
+      hijo.style.transition = 'transform .08s linear'
+      hijo.style.transform = `translateY(${-(s - 1) * 22}px) scale(${s})`
+    })
+  }
   const isDark = theme === 'dark'
 
   const isAdmin = profile?.is_admin || false
@@ -30,7 +51,7 @@ export function MobileBottomNav() {
 
   const itemClass = (active: boolean) =>
     `flex flex-1 h-full flex-col items-center justify-center gap-0.5 premium-transition ${
-      active ? 'text-primary' : 'text-muted-foreground'
+      active ? 'text-primary nav-active' : 'text-muted-foreground'
     }`
 
   const labelClass = 'text-[10px] font-medium leading-none'
@@ -41,10 +62,18 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="glass fixed bottom-0 left-0 right-0 z-50 flex md:hidden border-x-0 border-b-0"
+      className="nav-fade bg-background border-t border-border fixed bottom-0 left-0 right-0 z-50 flex md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="flex w-full h-14">
+      <div
+        ref={dockRef}
+        className="flex w-full h-14"
+        onPointerDown={(e) => magnificar(e.clientX)}
+        onPointerMove={(e) => (e.pressure > 0 || e.pointerType === 'mouse') && magnificar(e.clientX)}
+        onPointerUp={() => magnificar(null)}
+        onPointerLeave={() => magnificar(null)}
+        onPointerCancel={() => magnificar(null)}
+      >
         {/* Home */}
         <Link href="/" className={itemClass(isActive('/'))}>
           <Home className="h-5 w-5" />

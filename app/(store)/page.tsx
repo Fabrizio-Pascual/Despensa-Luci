@@ -6,6 +6,8 @@ import { ProductCarousel } from '@/components/product-carousel'
 import { HeroImage } from '@/components/hero-image'
 import { ReviewsSection } from '@/components/reviews-section'
 import { createClient } from '@/lib/supabase/server'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
+import type { Category } from '@/lib/types'
 
 export const revalidate = 60
 
@@ -13,20 +15,27 @@ export default async function HomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: categories } = await supabase
-    .from('categories').select('*').eq('is_visible', true).order('display_order', { ascending: true })
+  const { data: categories, error: catError } = await withVisibleFallback((visible) => {
+    const q = supabase.from('categories').select('*')
+    return (visible ? q.eq('is_visible', true) : q).order('display_order', { ascending: true })
+  })
+  if (catError) console.error('[home] Error cargando categorías:', catError.message)
 
-  const { data: products } = await supabase
-    .from('products')
-    .select('*, category:categories!inner(name, slug, is_visible)')
-    .eq('category.is_visible', true)
-    .eq('is_active', true).gt('stock', 0).limit(24)
+  const { data: products, error: prodError } = await withVisibleFallback((visible) => {
+    const q = visible
+      ? supabase
+          .from('products')
+          .select('*, category:categories!inner(name, slug, is_visible)')
+          .eq('category.is_visible', true)
+      : supabase.from('products').select('*, category:categories(name, slug)')
+    return q.eq('is_active', true).gt('stock', 0).limit(24)
+  })
+  if (prodError) console.error('[home] Error cargando productos:', prodError.message)
 
   return (
     <div className="pb-16">
       {/* Fondo mesh fijo — atmósfera Midnight Editorial */}
-      <div className="mesh-bg" />
-
+      
       {/* HERO */}
       <section className="relative pt-10 pb-16 md:pt-16 md:pb-24 container mx-auto px-4 overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
@@ -36,7 +45,7 @@ export default async function HomePage() {
               <span>Pedidos online · Retiro en local</span>
             </div>
             <h1 className="text-display-lg text-foreground mb-6">
-              La despensa de tu barrio, <span className="text-primary">siempre abierta</span>
+              La despensa de tu barrio, <span className="text-primary italic">siempre abierta</span>
             </h1>
             <p className="text-body-lg text-muted-foreground max-w-xl mb-10 leading-relaxed">
               Calidad premium, calidez de barrio. Hacé tu pedido online y retiralo cuando quieras.
@@ -53,16 +62,16 @@ export default async function HomePage() {
           </div>
 
           <div className="relative h-[320px] md:h-[500px] flex items-center justify-center reveal" style={{ animationDelay: '150ms' }}>
-            <div className="absolute inset-0 rounded-[40px] overflow-hidden border border-border/40 shadow-2xl">
+            <div className="absolute inset-0 rounded-2xl overflow-hidden border border-border/40 shadow-2xl">
               <HeroImage />
               <div className="absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent" />
             </div>
 
-            <div className="absolute -top-4 -right-4 glass p-6 rounded-3xl shadow-xl floating-card">
+            <div className="absolute -top-4 -right-4 glass p-6 rounded-xl shadow-xl">
               <span className="text-primary text-display-lg block leading-none">24hs</span>
               <span className="text-muted-foreground text-label-bold text-sm">Abierto Siempre</span>
             </div>
-            <div className="absolute -bottom-8 -left-4 md:-left-8 glass p-5 rounded-3xl shadow-xl floating-card" style={{ animationDelay: '-3s' }}>
+            <div className="absolute -bottom-8 -left-4 md:-left-8 glass p-5 rounded-xl shadow-xl" style={{ animationDelay: '-3s' }}>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center text-primary">
                   <Sparkles className="h-5 w-5" />
@@ -77,9 +86,10 @@ export default async function HomePage() {
         </div>
       </section>
 
+
       {/* CATEGORÍAS */}
-      <section id="categorias" className="container mx-auto px-4 py-16 md:py-20">
-        <div className="flex flex-col md:flex-row justify-between items-end mb-10 gap-6 reveal">
+      <section id="categorias" className="container mx-auto px-4 py-16 md:py-20 scroll-mt-20">
+        <div className="flex flex-col md:flex-row justify-between items-end mb-10 gap-6">
           <div>
             <span className="text-primary text-label-bold uppercase tracking-widest block mb-3">Explorá</span>
             <h2 className="text-headline-md text-foreground">Categorías Destacadas</h2>
@@ -90,7 +100,7 @@ export default async function HomePage() {
         </div>
         {categories && categories.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 reveal-sequential">
-            {categories.slice(0, 8).map((cat) => <CategoryCard key={cat.id} category={cat} />)}
+            {categories.slice(0, 8).map((cat: Category) => <CategoryCard key={cat.id} category={cat} />)}
           </div>
         ) : (
           <div className="text-center py-16 text-muted-foreground">
@@ -109,11 +119,13 @@ export default async function HomePage() {
       {products && products.length > 0 && (
         <section className="py-16 md:py-20 bg-card/40 backdrop-blur-sm border-y border-border/40">
           <div className="container mx-auto px-4">
-            <div className="mb-10 text-center reveal">
+            <div className="mb-10 text-center">
               <h2 className="text-headline-md text-foreground mb-4">Los más pedidos</h2>
               <div className="h-1.5 w-20 bg-primary mx-auto rounded-full" />
             </div>
-            <ProductCarousel products={products as any} />
+            <div>
+              <ProductCarousel products={products as any} />
+            </div>
           </div>
         </section>
       )}
@@ -125,7 +137,7 @@ export default async function HomePage() {
       <section className="py-16 md:py-20 bg-card/30 backdrop-blur-sm">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="order-2 lg:order-1 rounded-[32px] overflow-hidden h-72 md:h-[400px] border border-border/40 shadow-2xl grayscale hover:grayscale-0 premium-transition duration-700">
+            <div className="order-2 lg:order-1 rounded-2xl overflow-hidden h-72 md:h-[400px] border border-border/40 shadow-2xl grayscale hover:grayscale-0 premium-transition duration-700">
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3a!2d-64.4549122429774!3d-31.434700519515722!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzHCsDI2JzA0LjkiUyA2NMKwMjcnMTcuNyJX!5e0!3m2!1ses!2sar!4v1"
                 width="100%"
@@ -180,7 +192,7 @@ export default async function HomePage() {
       {/* CTA — solo si no está logueado */}
       {!user && (
         <section className="container mx-auto px-4 pt-16">
-          <div className="relative overflow-hidden rounded-[32px] bg-primary px-8 py-12 md:px-14 md:py-16 text-center shadow-2xl shadow-primary/20">
+          <div className="relative overflow-hidden rounded-2xl bg-primary px-8 py-12 md:px-14 md:py-16 text-center shadow-2xl shadow-primary/20">
             <div className="relative z-10">
               <h2 className="text-headline-md text-primary-foreground">¿Primera vez acá?</h2>
               <p className="mt-3 text-primary-foreground/85 max-w-md mx-auto text-body-lg leading-relaxed">

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { createClient } from '@/lib/supabase/client'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 import { useCart } from '@/components/cart-context'
 import type { Product, Category } from '@/lib/types'
 
@@ -91,14 +92,19 @@ export function ProductSearch({ renderTrigger }: { renderTrigger?: (onOpen: () =
   const runSearch = useCallback(async (term: string) => {
     if (!term.trim()) { setResults([]); return }
     setIsLoading(true)
-    const { data } = await supabase
-      .from('products')
-      .select('*, category:categories!inner(*)')
-      .eq('is_active', true)
-      .eq('category.is_visible', true)
-      .ilike('name', `%${term.trim()}%`)
-      .order('name')
-      .limit(20)
+    const { data } = await withVisibleFallback((visible) => {
+      const q = visible
+        ? supabase
+            .from('products')
+            .select('*, category:categories!inner(*)')
+            .eq('category.is_visible', true)
+        : supabase.from('products').select('*, category:categories(*)')
+      return q
+        .eq('is_active', true)
+        .ilike('name', `%${term.trim().replace(/[%,()*\\]/g, ' ')}%`)
+        .order('name')
+        .limit(20)
+    })
     setResults((data as SearchResult[]) || [])
     setIsLoading(false)
     saveRecentSearch(term)

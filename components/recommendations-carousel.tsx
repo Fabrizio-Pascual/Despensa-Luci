@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 import { ProductCarousel } from '@/components/product-carousel'
 import type { Product } from '@/lib/types'
 
@@ -27,35 +28,36 @@ export function RecommendationsCarousel({
   const loadRecommendations = async () => {
     setLoading(true)
     try {
-      let query = supabase
-        .from('products')
-        .select('*, category:categories!inner(name, slug, is_visible)')
-        .eq('category.is_visible', true)
-        .eq('is_active', true)
-        .gt('stock', 0)
-
       if (type === 'recent') {
-        query = query.order('created_at', { ascending: false }).limit(limit)
-      } else if (type === 'trending') {
-        // Productos con más favoritos
-        query = supabase
-          .from('top_products_view')
-          .select('*')
-          .order('favorite_count', { ascending: false })
-          .limit(limit)
-      } else if (type === 'popular') {
-        // Productos más vendidos
-        query = supabase
-          .from('top_products_view')
-          .select('*')
-          .order('sales_count', { ascending: false })
-          .limit(limit)
+        const { data, error } = await withVisibleFallback((visible) => {
+          const q = visible
+            ? supabase
+                .from('products')
+                .select('*, category:categories!inner(name, slug, is_visible)')
+                .eq('category.is_visible', true)
+            : supabase.from('products').select('*, category:categories(name, slug)')
+          return q.eq('is_active', true).gt('stock', 0).order('created_at', { ascending: false }).limit(limit)
+        })
+        if (error) throw error
+        setProducts(data || [])
+        return
       }
 
-      const { data, error } = await query
-
+      // trending / popular salen de una vista que no trae la categoría:
+      // pedimos de más y sacamos los de categorías ocultas.
+      const orderBy = type === 'trending' ? 'favorite_count' : 'sales_count'
+      const { data, error } = await supabase
+        .from('top_products_view')
+        .select('*')
+        .eq('is_active', true)
+        .gt('stock', 0)
+        .order(orderBy, { ascending: false })
+        .limit(limit * 3)
       if (error) throw error
-      setProducts(data || [])
+
+      const { data: hidden } = await supabase.from('categories').select('id').eq('is_visible', false)
+      const hiddenIds = new Set((hidden || []).map((c: { id: string }) => c.id))
+      setProducts((data || []).filter((p: any) => !hiddenIds.has(p.category_id)).slice(0, limit))
     } catch (error) {
       console.error('Error loading recommendations:', error)
     } finally {

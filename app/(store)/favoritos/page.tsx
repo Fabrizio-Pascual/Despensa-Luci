@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ProductCard } from '@/components/product-card'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { createClient } from '@/lib/supabase/server'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 import { redirect } from 'next/navigation'
 import type { Product } from '@/lib/types'
 
@@ -24,11 +25,17 @@ export default async function FavoritesPage() {
     redirect('/auth/login')
   }
 
-  const { data: favorites } = await supabase
-    .from('user_favorites')
-    .select('product:products(*, category:categories(name, slug, is_visible))')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
+  const { data: favorites } = await withVisibleFallback((visible) =>
+    supabase
+      .from('user_favorites')
+      .select(
+        visible
+          ? 'product:products(*, category:categories(name, slug, is_visible))'
+          : 'product:products(*, category:categories(name, slug))',
+      )
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+  )
 
   const products: Product[] = (
     (favorites || [])
@@ -129,7 +136,7 @@ export default async function FavoritesPage() {
         </section>
       ) : (
         <section className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="stagger grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

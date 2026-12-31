@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ProductCard } from '@/components/product-card'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { createClient } from '@/lib/supabase/server'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 
 export const revalidate = 60
 
@@ -16,12 +17,10 @@ export async function generateMetadata({ params }: CategoryPageProps) {
   const { slug } = await params
   const supabase = await createClient()
   
-  const { data: category } = await supabase
-    .from('categories')
-    .select('name, description')
-    .eq('slug', slug)
-    .eq('is_visible', true)
-    .single()
+  const { data: category } = await withVisibleFallback((visible) => {
+    const q = supabase.from('categories').select('name, description').eq('slug', slug)
+    return (visible ? q.eq('is_visible', true) : q).maybeSingle()
+  })
 
   if (!category) {
     return { title: 'Categoria no encontrada' }
@@ -38,12 +37,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const supabase = await createClient()
   
   // Fetch category
-  const { data: category } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('slug', slug)
-    .eq('is_visible', true)
-    .single()
+  const { data: category } = await withVisibleFallback((visible) => {
+    const q = supabase.from('categories').select('*').eq('slug', slug)
+    return (visible ? q.eq('is_visible', true) : q).maybeSingle()
+  })
 
   if (!category) {
     notFound()
@@ -79,7 +76,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       </div>
 
       {products && products.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+        <div className="stagger grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

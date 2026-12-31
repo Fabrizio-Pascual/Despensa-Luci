@@ -41,7 +41,7 @@ export function FavoriteButton({ productId, className = '' }: FavoriteButtonProp
       <Heart
         className={`h-5 w-5 transition-all ${
           isLiked
-            ? 'fill-primary text-primary'
+            ? 'fill-primary text-primary heart-pop'
             : 'text-muted-foreground hover:text-primary'
         }`}
       />

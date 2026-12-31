@@ -27,28 +27,31 @@ export function HeroImage() {
   }, [])
 
   return (
+    // Antes tenía "hidden md:block": en el celular la imagen directamente no se mostraba.
+    // Ahora se ve siempre: ocupa todo el recuadro en celular y el 52% derecho en pantallas grandes.
     <div
       ref={wrapperRef}
-      className="pointer-events-none absolute inset-0 -z-0 hidden md:block transition-opacity duration-300 ease-out"
+      className="pointer-events-none absolute inset-0 -z-0 transition-opacity duration-300 ease-out"
       style={{ opacity }}
     >
-      <div className="absolute right-0 top-0 h-full w-[52%]">
+      <div className="absolute right-0 top-0 h-full w-full md:w-[52%]">
         <Image
           src={HERO_IMAGE_URL}
-          alt=""
+          alt="Frascos con legumbres y cereales de la despensa"
           fill
           priority
           className="object-cover"
           sizes="(max-width: 768px) 100vw, 700px"
         />
-        {/* Degradados que difuminan los bordes de la imagen para que se mezcle con el fondo, sin cortes bruscos */}
+        {/* Degradado lateral: solo en pantallas grandes, donde la imagen se funde con el fondo */}
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 hidden md:block"
           style={{ background: 'linear-gradient(to left, transparent 45%, var(--color-background) 100%)' }}
         />
+        {/* Degradado arriba/abajo para que no queden cortes bruscos */}
         <div
           className="absolute inset-0"
-          style={{ background: 'linear-gradient(to top, var(--color-background) 0%, transparent 25%, transparent 75%, var(--color-background) 100%)' }}
+          style={{ background: 'linear-gradient(to top, var(--color-background) 0%, transparent 30%, transparent 80%, var(--color-background) 100%)' }}
         />
       </div>
     </div>

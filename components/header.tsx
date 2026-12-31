@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import { useEffect, useState, useMemo } from 'react'
-import { ShoppingCart, LogOut, LayoutDashboard, Store, ChevronDown, HelpCircle, Heart, Gift } from 'lucide-react'
+import { ShoppingCart, LogOut, LayoutDashboard, ChevronDown, HelpCircle, Heart, Gift } from 'lucide-react'
+import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { createClient } from '@/lib/supabase/client'
+import { withVisibleFallback } from '@/lib/supabase/visibility'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/components/auth-provider'
 import { useCart } from '@/components/cart-context'
@@ -29,7 +31,10 @@ export function Header() {
     // con el estado equivocado y quedarse así (no hay reintento).
     if (authLoading) return
     const loadCategories = async () => {
-      const { data } = await supabase.from('categories').select('*').eq('is_visible', true).order('display_order')
+      const { data } = await withVisibleFallback((visible) => {
+        const q = supabase.from('categories').select('*')
+        return (visible ? q.eq('is_visible', true) : q).order('display_order')
+      })
       setCategories(data || [])
     }
     loadCategories()
@@ -57,11 +62,11 @@ export function Header() {
   }
 
   return (
-    <header className="glass sticky top-0 z-50 w-full border-b-0">
+    <header className="header-fade sticky top-0 z-50 w-full bg-background">
       <div className="container mx-auto flex h-16 md:h-20 items-center justify-between px-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 text-headline-sm text-foreground">
-          <Store className="h-8 w-8 text-primary" />
+          <BrandMark className="h-8 w-8" />
           <span className="font-display font-bold">Despensa Luci</span>
         </Link>
 
@@ -70,7 +75,7 @@ export function Header() {
           <Link href="/" className="text-primary font-bold border-b-2 border-primary pb-1 text-label-bold premium-transition">
             Inicio
           </Link>
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-muted-foreground hover:text-primary premium-transition text-label-bold outline-none">
               Categorías <ChevronDown className="h-3.5 w-3.5" />
             </DropdownMenuTrigger>
@@ -101,14 +106,14 @@ export function Header() {
           <ThemeToggle />
 
           {/* Favoritos */}
-          <Button variant="ghost" size="icon" className="rounded-full hover:bg-secondary/50" asChild>
+          <Button variant="ghost" size="icon" className="rounded-md hover:bg-secondary/50" asChild>
             <Link href="/favoritos" title="Mis favoritos">
               <Heart className="h-5 w-5" />
             </Link>
           </Button>
 
           {/* Carrito — página completa */}
-          <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-secondary/50" asChild>
+          <Button variant="ghost" size="icon" className="relative rounded-md hover:bg-secondary/50" asChild>
             <Link href="/carrito">
               <ShoppingCart className="h-5 w-5" />
               {itemCount > 0 && (
@@ -121,9 +126,9 @@ export function Header() {
 
           {/* User Menu */}
           {user ? (
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full">
+                <Button variant="ghost" size="icon" className="rounded-md">
                   <Avatar className="h-8 w-8 border border-border">
                     <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || 'Avatar'} />
                     <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary text-xs font-semibold">
@@ -146,7 +151,7 @@ export function Header() {
                 {profile?.is_admin && (
                   <DropdownMenuItem asChild>
                     <Link href="/admin" className="cursor-pointer">
-                      <Store className="mr-2 h-4 w-4" />
+                      <BrandMark className="mr-2 h-4 w-4" />
                       Panel Admin
                     </Link>
                   </DropdownMenuItem>
