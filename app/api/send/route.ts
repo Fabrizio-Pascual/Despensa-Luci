@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
 /**
  * Manda un mensaje por Telegram usando la API gratuita de Bots.
@@ -44,7 +45,9 @@ export async function POST(req: Request) {
     // Verificamos un secreto compartido para que no cualquiera pueda
     // pegarle a este endpoint y hacerlo mandar notificaciones falsas.
     const secret = req.headers.get('x-webhook-secret')
-    if (secret !== process.env.ORDER_WEBHOOK_SECRET) {
+    const expected = process.env.ORDER_WEBHOOK_SECRET
+    const digest = (v: string) => createHash('sha256').update(v).digest()
+    if (!expected || !secret || !timingSafeEqual(digest(secret), digest(expected))) {
       return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
     }
 
@@ -119,6 +122,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, sent: subs.length })
   } catch (error) {
     console.error('notify-new-order error:', error)
-    return NextResponse.json({ ok: false, error: String(error) }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'error interno' }, { status: 500 })
   }
 }

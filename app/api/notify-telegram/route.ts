@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { rateLimited, UUID } from '@/lib/security/request'
 
 /**
  * Endpoint chiquito, solo para mandar el aviso de "pedido nuevo" por
@@ -13,6 +15,13 @@ import { NextResponse } from 'next/server'
  */
 export async function POST(req: Request) {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ ok: false, error: 'no autorizado' }, { status: 401 })
+    if (rateLimited(`telegram:${user.id}`, 5)) {
+      return NextResponse.json({ ok: false, error: 'demasiados pedidos' }, { status: 429 })
+    }
+
     const token = process.env.TELEGRAM_BOT_TOKEN
     const chatId = process.env.TELEGRAM_CHAT_ID
     if (!token || !chatId) {
@@ -21,10 +30,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'telegram no configurado' })
     }
 
-    const { orderId, total } = await req.json()
-    const orderUrl = orderId
-      ? `https://despensa-luci-puce.vercel.app/admin/pedidos/${orderId}`
-      : 'https://despensa-luci-puce.vercel.app/admin'
+    const input = await req.json().catch(() => null)
+    const orderId = input?.orderId
+    if (typeof orderId !== 'string' || !UUID.test(orderId)) {
+      return NextResponse.json({ ok: false, error: 'pedido inválido' }, { status: 400 })
+    }
+    // El total sale de la base y el pedido tiene que ser de quien llama.
+    const { data: order } = await supabase
+      .from('orders').select('total').eq('id', orderId).eq('user_id', user.id).single()
+    if (!order) return NextResponse.json({ ok: false, error: 'pedido no encontrado' }, { status: 404 })
+    const total = order.total
+    const orderUrl = `https://despensa-luci-puce.vercel.app/admin/pedidos/${orderId}`
     const totalTxt = total ? ` — $${total}` : ''
 
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -40,12 +56,12 @@ export async function POST(req: Request) {
     if (!res.ok) {
       const body = await res.text()
       console.error('[notify-telegram] telegram rechazó el mensaje:', res.status, body)
-      return NextResponse.json({ ok: false, error: body }, { status: 502 })
+      return NextResponse.json({ ok: false, error: 'no se pudo avisar' }, { status: 502 })
     }
 
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error('[notify-telegram] error:', error)
-    return NextResponse.json({ ok: false, error: String(error) }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'error interno' }, { status: 500 })
   }
 }

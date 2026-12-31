@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { createClient as createSessionClient } from '@/lib/supabase/server'
+import { rateLimited, safePath, UUID } from '@/lib/security/request'
 
 /**
  * Este endpoint manda un push a UN usuario puntual (por su user_id), a
@@ -14,9 +16,21 @@ import { NextResponse } from 'next/server'
  */
 export async function POST(req: Request) {
   try {
-    const { userId, title, body, url } = await req.json()
+    const session = await createSessionClient()
+    const { data: { user } } = await session.auth.getUser()
+    if (!user) return NextResponse.json({ ok: false, error: 'no autorizado' }, { status: 401 })
+    if (rateLimited(`push:${user.id}`, 60)) {
+      return NextResponse.json({ ok: false, error: 'demasiados pedidos' }, { status: 429 })
+    }
 
-    if (!userId || !title || !body) {
+    const input = await req.json().catch(() => null)
+    const { userId, title, body, url } = input ?? {}
+
+    if (
+      typeof userId !== 'string' || !UUID.test(userId) ||
+      typeof title !== 'string' || !title || title.length > 120 ||
+      typeof body !== 'string' || !body || body.length > 500
+    ) {
       return NextResponse.json({ ok: false, error: 'faltan datos (userId, title, body)' }, { status: 400 })
     }
 
@@ -27,6 +41,15 @@ export async function POST(req: Request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
+    // Un cliente solo puede avisarse a sí mismo o a un admin; un admin, a cualquiera.
+    if (userId !== user.id) {
+      const { data: profiles } = await supabase
+        .from('profiles').select('id, is_admin').in('id', [user.id, userId])
+      if (!profiles?.some((p) => p.is_admin)) {
+        return NextResponse.json({ ok: false, error: 'prohibido' }, { status: 403 })
+      }
+    }
+
     const { data: subs, error } = await supabase
       .from('push_subscriptions')
       .select('subscription')
@@ -34,7 +57,7 @@ export async function POST(req: Request) {
 
     if (error) {
       console.error('[push/send] error leyendo suscripciones:', error.message)
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+      return NextResponse.json({ ok: false, error: 'error interno' }, { status: 500 })
     }
 
     if (!subs || subs.length === 0) {
@@ -53,7 +76,7 @@ export async function POST(req: Request) {
     const payload = JSON.stringify({ 
       title, 
       body, 
-      url: url || '/',
+      url: safePath(url),
       tag: 'notification',
       vibrate: [200, 100, 200],
     })
@@ -85,6 +108,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: sent > 0, sent, total: subs.length })
   } catch (error) {
     console.error('[push/send] error:', error)
-    return NextResponse.json({ ok: false, error: String(error) }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'error interno' }, { status: 500 })
   }
 }
