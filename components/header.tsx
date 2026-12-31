@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState, useMemo } from 'react'
 import { ShoppingCart, LogOut, LayoutDashboard, ChevronDown, HelpCircle, Heart, Gift } from 'lucide-react'
+import { InstallAppButton } from '@/components/install-app-button'
 import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -96,6 +97,11 @@ export function Header() {
             <Gift className="h-4 w-4" /> Combos
           </Link>
         </nav>
+
+        {/* En el celular: botón para instalar la app */}
+        <div className="md:hidden">
+          <InstallAppButton />
+        </div>
 
         {/* Actions (solo desktop: en mobile esto lo reemplaza la barra de abajo) */}
         <div className="hidden md:flex items-center gap-1">

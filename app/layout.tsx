@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { OrderStatusToasts } from '@/components/order-status-toasts'
 import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeProvider } from '@/components/theme-provider'
@@ -97,6 +98,7 @@ export default async function RootLayout({
           <NavTransitions />
               {children}
               <ServiceWorkerRegister />
+              <OrderStatusToasts />
               <DevNoticeBanner />
               <CookieConsentBanner />
               <div id="portal-root" />

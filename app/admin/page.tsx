@@ -208,37 +208,37 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Card className="glass card-hover border-border/50">
-          <CardContent className="p-5 flex items-center gap-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:p-5 sm:text-left">
             <div className="h-12 w-12 rounded-2xl bg-muted-foreground/10 flex items-center justify-center shrink-0">
               <Clock className="h-6 w-6 text-muted-foreground" />
             </div>
             <div>
               <p className="text-2xl font-bold font-display">{pendingCount}</p>
-              <p className="text-sm text-muted-foreground">Pendientes</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Pendientes</p>
             </div>
           </CardContent>
         </Card>
         <Card className="glass card-hover border-border/50">
-          <CardContent className="p-5 flex items-center gap-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:p-5 sm:text-left">
             <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
               <Package className="h-6 w-6 text-primary" />
             </div>
             <div>
               <p className="text-2xl font-bold font-display">{preparingCount}</p>
-              <p className="text-sm text-muted-foreground">Preparando</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Preparando</p>
             </div>
           </CardContent>
         </Card>
         <Card className="glass card-hover border-border/50">
-          <CardContent className="p-5 flex items-center gap-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:p-5 sm:text-left">
             <div className="h-12 w-12 rounded-2xl bg-warning/15 flex items-center justify-center shrink-0">
               <AlertCircle className="h-6 w-6 text-warning" />
             </div>
             <div>
               <p className="text-2xl font-bold font-display">{readyCount}</p>
-              <p className="text-sm text-muted-foreground">Listos</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Listos</p>
             </div>
           </CardContent>
         </Card>

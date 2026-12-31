@@ -173,13 +173,13 @@ export function ProductCard({ product }: { product: Product }) {
         {/* Precio + acción */}
         <div className="mt-auto pt-3">
           {quantity === 0 ? (
-            <div className="flex justify-between items-center gap-2">
+            <div className="flex flex-wrap justify-between items-center gap-2">
               <span className={`font-display text-xl font-extrabold tabular-nums text-foreground ${justAdded ? 'cart-bump' : ''}`}>{formatPrice(effectivePrice)}</span>
               <button
                 onClick={handleAdd}
                 disabled={isOutOfStock || isAdding}
                 aria-label={`Agregar ${product.name} al carrito`}
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 premium-transition"
+                className="inline-flex h-10 grow sm:grow-0 items-center justify-center gap-2 rounded-md bg-primary px-3.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 premium-transition"
               >
                 {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
                 Agregar
