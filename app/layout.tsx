@@ -29,6 +29,16 @@ const head = Bricolage_Grotesque({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://despensa-luci-puce.vercel.app'),
+  openGraph: {
+    title: 'Despensa Luci - Tu despensa de barrio',
+    description: 'Hacé tu pedido online y retiralo en el local.',
+    url: '/',
+    siteName: 'Despensa Luci',
+    locale: 'es_AR',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
   title: 'Despensa Luci - Tu despensa de barrio',
   description: 'Hace tu pedido online y retiralo en el local. Gaseosas, lacteos, fiambres, snacks y mas.',
   keywords: ['despensa', 'almacen', 'supermercado', 'pedidos online', 'retiro en local'],
