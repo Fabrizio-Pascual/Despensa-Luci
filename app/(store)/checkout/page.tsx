@@ -169,8 +169,10 @@ export default function CheckoutPage() {
       try {
         const { data: admins } = await supabase.from('profiles').select('id').eq('is_admin', true)
         for (const admin of admins || []) {
-          await fetch('/api/push/send', {
+          // Sin await: el aviso no tiene que frenar la compra
+          fetch('/api/push/send', {
             method: 'POST',
+            keepalive: true,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               userId: admin.id,
@@ -178,16 +180,17 @@ export default function CheckoutPage() {
               body: `Pedido #${order.id.slice(0, 8)} — ${formatPrice(total)}`,
               url: `/admin/pedidos/${order.id}`
             })
-          })
+          }).catch(() => {})
         }
       } catch {}
 
       try {
-        await fetch('/api/notify-telegram', {
+        fetch('/api/notify-telegram', {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ orderId: order.id, total }),
-        })
+        }).catch(() => {})
       } catch {}
 
       await clearCart()

@@ -96,7 +96,12 @@ export function AuthProvider({ children, initialUser = null, initialProfile = nu
     // no hace falta pedirle nada a Supabase por red para saber el estado
     // inicial. Si más adelante el token vence, Supabase lo renueva solo
     // y dispara otro evento acá mismo.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event: AuthChangeEvent, session: Session | null) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
+      if (!active) return
+      // Este callback NO puede ser async ni esperar consultas a Supabase:
+      // corre mientras la librería de auth está ocupada y se traba todo.
+      // Por eso el trabajo se difiere con setTimeout.
+      setTimeout(async () => {
       if (!active) return
       setUser(session?.user ?? null)
       if (session?.user) {
@@ -112,6 +117,7 @@ export function AuthProvider({ children, initialUser = null, initialProfile = nu
       }
       isFirstEventRef.current = false
       setLoading(false)
+      }, 0)
     })
 
     return () => {
