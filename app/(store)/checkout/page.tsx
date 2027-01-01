@@ -15,6 +15,7 @@ import { useCart } from '@/components/cart-context'
 import { createClient } from '@/lib/supabase/client'
 import { useStoreStatus } from '@/lib/hooks/useStoreStatus'
 import { toast } from 'sonner'
+import { activeDiscount, applyDiscount } from '@/lib/discount'
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(price)
@@ -37,7 +38,8 @@ export default function CheckoutPage() {
   // Admin → Configuración). Si está cerrada, avisamos antes de dejar
   // pedir: el cliente elige seguir igual (se prepara al abrir) o
   // cancelar y volver más tarde.
-  const { isOpen: storeOpen, closedMessage, loading: storeStatusLoading } = useStoreStatus()
+  const { isOpen: storeOpen, closedMessage, loading: storeStatusLoading, discountPercent } = useStoreStatus()
+  const finalTotal = applyDiscount(total, discountPercent)
   const [showClosedDialog, setShowClosedDialog] = useState(false)
   const [closedAcknowledged, setClosedAcknowledged] = useState(false)
 
@@ -80,10 +82,10 @@ export default function CheckoutPage() {
   }
 
   const cashNum = parseFloat(cashAmount) || 0
-  const cambio = cashNum - total
-  const sinCambio = cashNum > 0 && cashNum < total
+  const cambio = cashNum - finalTotal
+  const sinCambio = cashNum > 0 && cashNum < finalTotal
   // Ya no bloquea el pedido: solo se usa para avisarle al admin que revise si tiene cambio
-  const cambioAlto = cashNum > total && (cashNum - total) > CAMBIO_DISPONIBLE
+  const cambioAlto = cashNum > finalTotal && (cashNum - finalTotal) > CAMBIO_DISPONIBLE
 
   const handleSubmit = async () => {
     if (items.length === 0) { toast.error('Tu carrito está vacío'); return }
@@ -95,6 +97,13 @@ export default function CheckoutPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { toast.error('Debés iniciar sesión'); router.push('/auth/login'); return }
 
+      // Confirmamos que el descuento que vio el cliente siga igual
+      const { data: settings } = await supabase.from('store_settings').select('*').eq('id', true).maybeSingle()
+      if (settings && activeDiscount(settings.discount_percent, settings.discount_until) !== discountPercent) {
+        toast.error('El descuento cambió. Recargá la página y revisá el total.')
+        return
+      }
+
       const notaFinal = [
         notes,
         paymentMethod === 'efectivo' ? `Paga con: ${formatPrice(cashNum)}${cambio > 0 ? ` (vuelto: ${formatPrice(cambio)}${cambioAlto ? ' ⚠️ VUELTO ALTO, VERIFICAR CAMBIO DISPONIBLE' : ''})` : ''}` : '',
@@ -103,7 +112,7 @@ export default function CheckoutPage() {
 
       const { data: order, error: orderError } = await supabase
         .from('orders')
-        .insert({ user_id: user.id, status: 'pending', payment_method: paymentMethod, total, notes: notaFinal || null })
+        .insert({ user_id: user.id, status: 'pending', payment_method: paymentMethod, total: finalTotal, notes: notaFinal || null, ...(discountPercent ? { discount_percent: discountPercent } : {}) })
         .select().single()
 
       if (orderError) throw orderError
@@ -139,7 +148,7 @@ export default function CheckoutPage() {
         const { error: fiadoError } = await supabase.rpc('fiado_record_purchase', {
           p_email: user.email,
           p_description: `Pedido online #${order.id.slice(0, 8)}: ${resumen}`,
-          p_amount: total,
+          p_amount: finalTotal,
           p_order_id: order.id,
         })
         if (fiadoError) console.error('fiado_record_purchase', fiadoError)
@@ -177,7 +186,7 @@ export default function CheckoutPage() {
             body: JSON.stringify({
               userId: admin.id,
               title: '🛒 Nuevo pedido',
-              body: `Pedido #${order.id.slice(0, 8)} — ${formatPrice(total)}`,
+              body: `Pedido #${order.id.slice(0, 8)} — ${formatPrice(finalTotal)}`,
               url: `/admin/pedidos/${order.id}`
             })
           }).catch(() => {})
@@ -189,7 +198,7 @@ export default function CheckoutPage() {
           method: 'POST',
           keepalive: true,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId: order.id, total }),
+          body: JSON.stringify({ orderId: order.id, total: finalTotal }),
         }).catch(() => {})
       } catch {}
 
@@ -356,7 +365,7 @@ export default function CheckoutPage() {
                     <Label className="text-sm text-foreground">¿Con cuánto vas a pagar?</Label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                      <Input type="number" className="pl-7 rounded-xl bg-background" placeholder={total.toString()} value={cashAmount} onChange={e => setCashAmount(e.target.value)} />
+                      <Input type="number" className="pl-7 rounded-xl bg-background" placeholder={finalTotal.toString()} value={cashAmount} onChange={e => setCashAmount(e.target.value)} />
                     </div>
                     {cashNum > 0 && !sinCambio && (
                       <div className={`rounded-xl p-3 text-sm ${cambioAlto ? 'bg-amber-950/30 border border-amber-800' : 'bg-primary/10 border border-primary/30'}`}>
@@ -408,10 +417,16 @@ export default function CheckoutPage() {
                 <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-foreground">{formatPrice(total)}</span>
               </div>
+              {discountPercent > 0 && (
+                <div className="flex justify-between text-sm mb-3 text-primary font-medium">
+                  <span>Descuento {discountPercent}%</span>
+                  <span>-{formatPrice(total - finalTotal)}</span>
+                </div>
+              )}
               <div className="h-px bg-border/60 mb-3" />
               <div className="flex justify-between items-center mb-6">
                 <span className="text-headline-sm text-foreground">Total</span>
-                <span className="text-headline-sm text-primary">{formatPrice(total)}</span>
+                <span className="text-headline-sm text-primary">{formatPrice(finalTotal)}</span>
               </div>
               <Button
                 className="w-full rounded-xl"

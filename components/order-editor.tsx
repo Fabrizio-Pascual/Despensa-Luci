@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { createClient } from '@/lib/supabase/client'
 import { notifyUser } from '@/lib/notify'
 import { toast } from 'sonner'
+import { applyDiscount } from '@/lib/discount'
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(price)
@@ -35,9 +36,11 @@ interface OrderEditorProps {
   /** id del cliente, para avisarle cuando el admin modifica el pedido */
   customerId?: string | null
   onCancel?: () => void
+  /** descuento con el que se hizo el pedido; se mantiene al editarlo */
+  discountPercent?: number
 }
 
-export function OrderEditor({ orderId, editNote, items: initialItems, adminId, onSaved, isAdmin, customerId, onCancel }: OrderEditorProps) {
+export function OrderEditor({ orderId, editNote, items: initialItems, adminId, onSaved, isAdmin, customerId, onCancel, discountPercent }: OrderEditorProps) {
   const [items, setItems] = useState<EditableItem[]>(initialItems)
   const [saving, setSaving] = useState(false)
   const supabase = createClient()
@@ -53,7 +56,7 @@ export function OrderEditor({ orderId, editNote, items: initialItems, adminId, o
   }
 
   const remaining = items.filter(it => it.quantity > 0)
-  const newTotal = remaining.reduce((sum, it) => sum + it.quantity * it.unit_price, 0)
+  const newTotal = applyDiscount(remaining.reduce((sum, it) => sum + it.quantity * it.unit_price, 0), discountPercent)
 
   const save = async () => {
     if (remaining.length === 0) {

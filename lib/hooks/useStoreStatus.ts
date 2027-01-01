@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { StoreSettings } from '@/lib/types'
+import { activeDiscount } from '@/lib/discount'
 
 const DEFAULT_CLOSED_MESSAGE =
   'En este momento estamos cerrados. Podés dejar tu pedido cargado y lo empezamos a preparar apenas abramos.'
@@ -19,6 +20,7 @@ export function useStoreStatus() {
   const [isOpen, setIsOpen] = useState(true)
   const [closedMessage, setClosedMessage] = useState<string>(DEFAULT_CLOSED_MESSAGE)
   const [loading, setLoading] = useState(true)
+  const [discount, setDiscount] = useState<{ percent: number; until: string | null }>({ percent: 0, until: null })
 
   useEffect(() => {
     // Nombre único por instancia: si varios componentes (o React Strict Mode) usan el
@@ -37,6 +39,7 @@ export function useStoreStatus() {
       const settings = data as StoreSettings | null
       setIsOpen(settings?.is_open ?? true)
       if (settings?.closed_message) setClosedMessage(settings.closed_message)
+      setDiscount({ percent: Number((data as any)?.discount_percent || 0), until: (data as any)?.discount_until ?? null })
       setLoading(false)
     }
 
@@ -48,6 +51,7 @@ export function useStoreStatus() {
         if (!mounted) return
         const next = payload.new as StoreSettings
         setIsOpen(next.is_open)
+        setDiscount({ percent: Number((next as any).discount_percent || 0), until: (next as any).discount_until ?? null })
         if (next.closed_message) setClosedMessage(next.closed_message)
       })
       .subscribe()
@@ -58,5 +62,7 @@ export function useStoreStatus() {
     }
   }, [])
 
-  return { isOpen, closedMessage, loading }
+  const discountPercent = activeDiscount(discount.percent, discount.until)
+
+  return { isOpen, closedMessage, loading, discountPercent, discountUntil: discount.until }
 }

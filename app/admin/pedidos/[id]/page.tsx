@@ -278,6 +278,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
 
       {editingOrder ? (
         <OrderEditor
+          discountPercent={order.discount_percent}
           orderId={order.id}
           editNote={null}
           items={order.order_items}

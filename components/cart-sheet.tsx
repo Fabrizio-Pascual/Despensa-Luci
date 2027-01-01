@@ -9,6 +9,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { useCart } from '@/components/cart-context'
+import { useStoreStatus } from '@/lib/hooks/useStoreStatus'
+import { applyDiscount } from '@/lib/discount'
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(price)
@@ -16,6 +18,7 @@ function formatPrice(price: number): string {
 
 export function CartSheet({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const { discountPercent } = useStoreStatus()
   const { items, itemCount, total, updateQuantity, removeFromCart, updateComboQuantity, removeCombo, isLoading } = useCart()
   // Guardamos qué botón puntual está en curso (producto+variante+acción) para
   // mostrarle el spinner solo a ese botón, sin bloquear el resto del carrito.
@@ -138,9 +141,15 @@ export function CartSheet({ children }: { children: ReactNode }) {
             <Separator />
 
             <SheetFooter className="flex-col gap-4 sm:flex-col glass -mx-6 px-6 pt-4 rounded-t-2xl">
+              {discountPercent > 0 && (
+                <div className="flex justify-between w-full text-sm text-primary font-medium">
+                  <span>Descuento {discountPercent}%</span>
+                  <span>-{formatPrice(total - applyDiscount(total, discountPercent))}</span>
+                </div>
+              )}
               <div className="flex justify-between items-center w-full">
                 <span className="text-lg font-semibold">Total</span>
-                <span className="text-xl font-bold text-primary">{formatPrice(total)}</span>
+                <span className="text-xl font-bold text-primary">{formatPrice(applyDiscount(total, discountPercent))}</span>
               </div>
               <Button className="w-full group" size="lg" asChild onClick={() => setOpen(false)}>
                 <Link href="/checkout" className="flex items-center justify-center gap-2">

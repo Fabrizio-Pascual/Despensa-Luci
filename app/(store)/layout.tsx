@@ -4,6 +4,7 @@ import { Footer } from '@/components/footer'
 import { CartProvider } from '@/components/cart-context'
 import { MobileBottomNav } from '@/components/mobile-bottom-nav'
 import { StoreClosedBanner } from '@/components/store-closed-banner'
+import { DiscountBanner } from '@/components/discount-banner'
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
   return (
@@ -11,6 +12,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col min-h-screen">
         <Header />
         <StoreClosedBanner />
+        <DiscountBanner />
         <main className="flex-1 pb-20 md:pb-0">
           {children}
         </main>

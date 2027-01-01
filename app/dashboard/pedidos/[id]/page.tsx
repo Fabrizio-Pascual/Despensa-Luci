@@ -347,6 +347,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           )}
           <Separator />
+          {order.discount_percent > 0 && (
+            <p className="text-sm text-primary text-right">Incluye {order.discount_percent}% de descuento</p>
+          )}
           <div className="flex justify-between text-lg">
             <span className="font-semibold">Total</span>
             <span className="font-bold text-primary">{formatPrice(order.total)}</span>
@@ -356,6 +359,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       {order.edit_unlocked && isActive && (
         <OrderEditor
+          discountPercent={order.discount_percent}
           orderId={order.id}
           editNote={order.edit_note}
           adminId={adminId}
