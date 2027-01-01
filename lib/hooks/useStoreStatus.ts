@@ -62,6 +62,16 @@ export function useStoreStatus() {
     }
   }, [])
 
+  // Vuelve a dibujar justo cuando vence, para que desaparezca solo
+  const [, setVencido] = useState(0)
+  useEffect(() => {
+    if (!discount.until) return
+    const falta = new Date(discount.until).getTime() - Date.now()
+    if (falta <= 0 || falta > 2_000_000_000) return
+    const timer = setTimeout(() => setVencido(Date.now()), falta + 500)
+    return () => clearTimeout(timer)
+  }, [discount.until])
+
   const discountPercent = activeDiscount(discount.percent, discount.until)
 
   return { isOpen, closedMessage, loading, discountPercent, discountUntil: discount.until }
