@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -240,7 +241,7 @@ export function ProductSearch({ renderTrigger }: { renderTrigger?: (onOpen: () =
                       </div>
                     </Link>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-sm font-semibold">{formatPrice(product.price)}</span>
+                      <span className="text-sm font-semibold"><DiscountPrice price={product.price} /></span>
                       <Button
                         size="icon"
                         variant={addedIds.has(product.id) ? 'default' : 'outline'}

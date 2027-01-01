@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import Image from 'next/image'
 import { Minus, Plus, ShoppingCart, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -116,7 +117,7 @@ export function ProductBuyBox({ product, variants }: { product: Product; variant
         )}
 
         <div className="flex items-baseline gap-2 mb-5">
-          <span className="text-primary text-display-lg">{formatPrice(effectivePrice)}</span>
+          <span className="text-primary text-display-lg"><DiscountPrice price={effectivePrice} /></span>
           <span className="text-muted-foreground">{product.unit}</span>
         </div>
 

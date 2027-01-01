@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Product } from '@/lib/types'
@@ -91,7 +92,7 @@ export function ProductCarousel({ products }: ProductCarouselProps) {
               {/* Info */}
               <div className="p-3.5">
                 <p className="text-sm font-semibold text-foreground leading-tight line-clamp-2">{product.name}</p>
-                <p className="text-base font-bold text-gradient mt-1.5">{formatPrice(product.price)}</p>
+                <p className="text-base font-bold text-gradient mt-1.5"><DiscountPrice price={product.price} /></p>
               </div>
             </div>
           </Link>

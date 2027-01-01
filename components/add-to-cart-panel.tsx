@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import { Minus, Plus, ShoppingCart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useCart } from '@/components/cart-context'
@@ -46,7 +47,7 @@ export function AddToCartPanel({ product, variants }: { product: Product; varian
   return (
     <div>
       <div className="flex items-baseline gap-2 mb-5">
-        <span className="text-primary text-display-lg">{formatPrice(effectivePrice)}</span>
+        <span className="text-primary text-display-lg"><DiscountPrice price={effectivePrice} /></span>
         <span className="text-muted-foreground">{product.unit}</span>
       </div>
 

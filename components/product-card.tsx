@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import Link from 'next/link'
 import { flyToCart } from '@/lib/fly-to-cart'
 import { LinkPending } from '@/components/link-pending'
@@ -174,7 +175,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto pt-3">
           {quantity === 0 ? (
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <span className={`font-display text-xl font-extrabold tabular-nums text-foreground ${justAdded ? 'cart-bump' : ''}`}>{formatPrice(effectivePrice)}</span>
+              <span className={`font-display text-xl font-extrabold tabular-nums text-foreground ${justAdded ? 'cart-bump' : ''}`}><DiscountPrice price={effectivePrice} /></span>
               <button
                 onClick={handleAdd}
                 disabled={isOutOfStock || isAdding}

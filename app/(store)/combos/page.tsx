@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { DiscountPrice } from '@/components/discount-price'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Gift, ShoppingBag, Plus, Loader2 } from 'lucide-react'
@@ -109,7 +110,7 @@ export default function CombosPage() {
                       {(combo.combo_items || []).map(ci => `${ci.quantity > 1 ? ci.quantity + '× ' : ''}${ci.product?.name}`).join(' + ')}
                     </p>
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold text-primary">{formatPrice(combo.price)}</span>
+                      <span className="text-2xl font-bold text-primary"><DiscountPrice price={combo.price} /></span>
                       <Button
                         size="sm"
                         className="gap-1.5 rounded-xl"
